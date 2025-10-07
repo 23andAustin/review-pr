@@ -56,6 +56,7 @@ Add a new workflow file to your repository's `.github/workflows/` directory and 
 For complete workflow examples, see the [`example-workflows/`](./example-workflows/) directory which contains:
 
 - **[Basic PR Review](./example-workflows/basic-pr-review.yml)** - Simple setup for all new PRs
+- **[Shallow Clone Review](./example-workflows/shallow-clone-review.yml)** - Fast PR review using shallow clone for large repositories
 - **[Custom Guidelines Review](./example-workflows/custom-guidelines-review.yml)** - Demonstrates custom guidelines usage
 - **[Draft PR Review](./example-workflows/draft-pr-review.yml)** - Only review draft PRs
 - **[Feature Branch Review](./example-workflows/feature-branch-review.yml)** - Target specific branch patterns with labeling
@@ -83,6 +84,7 @@ Each example includes a complete workflow file that you can copy to your `.githu
 | `model`                | Optional model name to use; passed directly to augment agent                               | No       | e.g. `sonnet4`, from `auggie --list-models`         |
 | `rules`                | JSON array of rule file paths forwarded to augment agent as repeated `--rules` flags       | No       | `'[".augment/rules.md"]'`                           |
 | `mcp_configs`          | JSON array of MCP config file paths forwarded as repeated `--mcp-config` flags             | No       | `'[".augment/mcp.json"]'`                           |
+| `fetch_depth`          | Number of commits to fetch. Use `0` for full history (default), `1` for shallow clone, or any positive integer for specific depth | No       | `1` (shallow), `50` (last 50 commits), `0` (full)   |
 
 ## How It Works
 
@@ -112,6 +114,50 @@ You can provide custom guidelines to tailor the PR review process to your team's
       - Check for proper error handling in async functions
       - Verify that new components follow our design system
 ```
+
+## Fetch Depth Configuration
+
+You can control how much git history is fetched during the checkout process using the `fetch_depth` input. This can significantly improve performance for large repositories.
+
+### Options
+
+- **`0` (default)**: Fetches full git history. This is the default behavior and maintains backward compatibility.
+- **`1`**: Shallow clone - fetches only the latest commit. Fastest option, ideal for most PR reviews.
+- **Any positive integer**: Fetches the specified number of commits from the PR head.
+
+### Usage Examples
+
+#### Shallow Clone (Recommended for most cases)
+
+```yaml
+- name: Generate PR Review
+  uses: augmentcode/review-pr@v0
+  with:
+    augment_session_auth: ${{ secrets.AUGMENT_SESSION_AUTH }}
+    github_token: ${{ secrets.GITHUB_TOKEN }}
+    pull_number: ${{ github.event.pull_request.number }}
+    repo_name: ${{ github.repository }}
+    fetch_depth: 1
+```
+
+#### Custom Depth
+
+```yaml
+- name: Generate PR Review
+  uses: augmentcode/review-pr@v0
+  with:
+    augment_session_auth: ${{ secrets.AUGMENT_SESSION_AUTH }}
+    github_token: ${{ secrets.GITHUB_TOKEN }}
+    pull_number: ${{ github.event.pull_request.number }}
+    repo_name: ${{ github.repository }}
+    fetch_depth: 50 # Fetch last 50 commits
+```
+
+### Performance Considerations
+
+- **Shallow clones (`fetch_depth: 1`)** can significantly reduce checkout time for large repositories
+- **Full history (`fetch_depth: 0`)** may be needed if your review process requires access to complete git history
+- For most PR reviews, a shallow clone is sufficient and recommended
 
 ## Permissions
 
